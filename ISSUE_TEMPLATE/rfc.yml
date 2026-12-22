@@ -1,0 +1,22 @@
+name: Architecture RFC
+description: Предложение по изменению границ, контрактов или архитектуры
+labels: [rfc]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Контекст и мотивация
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Дизайн, контракты и миграция
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Риски и fallback
+    validations:
+      required: true

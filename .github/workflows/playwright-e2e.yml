@@ -1,0 +1,46 @@
+name: Reusable Playwright E2E
+on:
+  workflow_call:
+    inputs:
+      shards:
+        type: number
+        default: 8
+    secrets:
+      PACKAGES_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  e2e:
+    name: E2E shard ${{ matrix.shard }}/${{ inputs.shards }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@tyaga-app"
+      - env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_TOKEN || github.token }}
+        run: npm ci
+      - run: npm run build
+      - run: npx playwright install chromium
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ inputs.shards }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-e2e-artifacts-${{ matrix.shard }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

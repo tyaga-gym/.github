@@ -1,0 +1,75 @@
+name: Reusable Node CI
+on:
+  workflow_call:
+    inputs:
+      node_version:
+        type: string
+        default: "24"
+      run_migrations_check:
+        type: boolean
+        default: false
+      run_typecheck_tests:
+        type: boolean
+        default: true
+      run_build:
+        type: boolean
+        default: true
+      run_deps_check:
+        type: boolean
+        default: false
+      npm_token_required:
+        type: boolean
+        default: false
+    secrets:
+      PACKAGES_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@tyaga-app"
+      - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_TOKEN || github.token }}
+        run: npm ci
+      - name: Check migrations
+        if: inputs.run_migrations_check
+        run: npm run check:migrations
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Typecheck tests
+        if: inputs.run_typecheck_tests
+        run: npm run typecheck:tests
+      - name: Check dependency boundaries & cycles
+        if: inputs.run_deps_check
+        run: npm run check:deps
+      - name: Tests
+        run: npm test
+      - name: Build
+        if: inputs.run_build
+        run: npm run build
+
+  secrets_scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
