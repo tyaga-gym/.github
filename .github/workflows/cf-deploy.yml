@@ -11,6 +11,9 @@ on:
       dry_run:
         type: boolean
         default: true
+      include_app_assets:
+        type: boolean
+        default: true
     secrets:
       CLOUDFLARE_API_TOKEN:
         required: false
@@ -36,17 +39,32 @@ jobs:
           repository: tyaga-gym/tyaga-core
           path: tyaga-core
           token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v7
+        if: inputs.include_app_assets
+        with:
+          repository: tyaga-gym/tyaga-app
+          path: tyaga-app
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: tyaga-api/package-lock.json
+          cache-dependency-path: |
+            tyaga-api/package-lock.json
+            tyaga-app/package-lock.json
       - name: Install sibling core deps
         working-directory: tyaga-core
         run: npm ci
       - name: Install and build api
         working-directory: tyaga-api
         run: npm ci && npm run build
+      - name: Build and copy frontend static assets
+        if: inputs.include_app_assets
+        run: |
+          (cd tyaga-app && npm ci && npm run build)
+          rm -rf tyaga-api/dist/client
+          mkdir -p tyaga-api/dist/client
+          cp -R tyaga-app/dist/client/. tyaga-api/dist/client/
       - name: Wrangler dry-run or deploy
         working-directory: tyaga-api
         env:

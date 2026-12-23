@@ -40,6 +40,11 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: tyaga-app/package-lock.json
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('tyaga-app/package-lock.json') }}
       - name: Install sibling core deps
         working-directory: tyaga-core
         run: npm ci
@@ -57,6 +62,56 @@ jobs:
         if: failure()
         with:
           name: playwright-e2e-artifacts-${{ matrix.shard }}
+          path: |
+            tyaga-app/playwright-report/
+            tyaga-app/test-results/
+          retention-days: 14
+
+  visual:
+    name: E2E visual
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: tyaga-app
+      - uses: actions/checkout@v7
+        with:
+          repository: tyaga-gym/tyaga-core
+          path: tyaga-core
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v7
+        with:
+          repository: tyaga-gym/tyaga-api
+          path: tyaga-api
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: tyaga-app/package-lock.json
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('tyaga-app/package-lock.json') }}
+      - name: Install sibling core deps
+        working-directory: tyaga-core
+        run: npm ci
+      - name: Install and build sibling api deps
+        working-directory: tyaga-api
+        run: npm ci && npm run build
+      - name: Install, build, and run visual E2E
+        working-directory: tyaga-app
+        run: |
+          npm ci
+          npm run build
+          npx playwright install chromium
+          npm run test:e2e:visual
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-e2e-visual-artifacts
           path: |
             tyaga-app/playwright-report/
             tyaga-app/test-results/
