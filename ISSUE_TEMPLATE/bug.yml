@@ -23,4 +23,4 @@ body:
   - type: input
     id: version
     attributes:
-      label: Версия / платформа (PWA, Android APK, API, Rattle sidecar)
+      label: Версия / платформа (PWA, Android APK, API, Verifier sidecar)

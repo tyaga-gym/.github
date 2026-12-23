@@ -1,0 +1,97 @@
+name: Reusable Verifier Verify
+on:
+  workflow_call:
+    inputs:
+      image_name:
+        type: string
+        required: true
+      push_image:
+        type: boolean
+        default: false
+      runner_label:
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+
+jobs:
+  worker_shim_and_diff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Format, test, and build Rust wire-v1 worker
+        run: |
+          cargo fmt --manifest-path worker/Cargo.toml --all -- --check
+          cargo test --manifest-path worker/Cargo.toml --locked
+          cargo build --manifest-path worker/Cargo.toml --release --locked
+      - name: Test and build Go HTTP shim
+        working-directory: shim
+        run: |
+          go vet ./...
+          go test -race ./...
+          go build -o ../bin/tyaga-verifier-shim .
+      - name: Run real-worker HTTP differential tests
+        run: node tests/diff/run.ts
+
+  image_build:
+    needs: worker_shim_and_diff
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ${{ inputs.runner_label }}
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build linux/amd64 verifier image
+        run: |
+          docker build --platform linux/amd64 \
+            -t "${{ inputs.image_name }}:${{ github.sha }}" .
+      - name: Smoke test hardened linux/amd64 container
+        run: |
+          set -euo pipefail
+          docker run -d --name verifier-smoke \
+            -p 127.0.0.1:18788:8788 \
+            --read-only \
+            --user 10001:10001 \
+            --cap-drop ALL \
+            --security-opt no-new-privileges \
+            --memory 512m \
+            "${{ inputs.image_name }}:${{ github.sha }}"
+          trap 'docker logs verifier-smoke || true; docker rm -f verifier-smoke >/dev/null 2>&1 || true' EXIT
+          healthy=0
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18788/healthz >/tmp/hz.json; then
+              healthy=1
+              break
+            fi
+            sleep 0.5
+          done
+          test "$healthy" -eq 1
+          grep -q '"engine":"rust-v1"' /tmp/hz.json
+          grep -Eq '"binarySha256":"[0-9a-f]{64}"' /tmp/hz.json
+          curl -fsS -D /tmp/vh.txt -X POST http://127.0.0.1:18788/v1/verify \
+            -H 'Content-Type: application/json' \
+            -d '{"benchAngleDeg":0,"shoulderPlaneDeg":45,"torsoAngleDeg":45,"rawSfrBase10":65,"rawSfrLong10":50,"axialLoadPm":150,"muscleScorePm":500}' \
+            >/tmp/vr.json
+          grep -q '"engine":"rust-v1"' /tmp/vr.json
+          grep -iq '^x-verifier-engine: rust-v1' /tmp/vh.txt
+          grep -Eiq '^x-verifier-binary-sha256: [0-9a-f]{64}' /tmp/vh.txt
+      - name: Login & push to GHCR
+        if: inputs.push_image
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "${{ inputs.image_name }}:${{ github.sha }}"

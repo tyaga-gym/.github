@@ -16,12 +16,11 @@ on:
         required: false
       CLOUDFLARE_ACCOUNT_ID:
         required: false
-      PACKAGES_TOKEN:
+      ORG_READ_TOKEN:
         required: false
 
 permissions:
   contents: read
-  packages: read
 
 jobs:
   deploy:
@@ -30,17 +29,26 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: tyaga-api
+      - uses: actions/checkout@v7
+        with:
+          repository: tyaga-gym/tyaga-core
+          path: tyaga-core
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
-          registry-url: "https://npm.pkg.github.com"
-          scope: "@tyaga-app"
-      - env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_TOKEN || github.token }}
+          cache-dependency-path: tyaga-api/package-lock.json
+      - name: Install sibling core deps
+        working-directory: tyaga-core
         run: npm ci
-      - run: npm run build
+      - name: Install and build api
+        working-directory: tyaga-api
+        run: npm ci && npm run build
       - name: Wrangler dry-run or deploy
+        working-directory: tyaga-api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

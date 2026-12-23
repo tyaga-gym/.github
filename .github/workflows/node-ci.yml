@@ -5,6 +5,15 @@ on:
       node_version:
         type: string
         default: "24"
+      repo_dir:
+        type: string
+        default: "."
+      checkout_core:
+        type: boolean
+        default: false
+      checkout_api:
+        type: boolean
+        default: false
       run_migrations_check:
         type: boolean
         default: false
@@ -17,32 +26,50 @@ on:
       run_deps_check:
         type: boolean
         default: false
-      npm_token_required:
-        type: boolean
-        default: false
     secrets:
-      PACKAGES_TOKEN:
+      ORG_READ_TOKEN:
         required: false
 
 permissions:
   contents: read
-  packages: read
 
 jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ inputs.repo_dir }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: ${{ inputs.repo_dir }}
+      - uses: actions/checkout@v7
+        if: inputs.checkout_core
+        with:
+          repository: tyaga-gym/tyaga-core
+          path: tyaga-core
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v7
+        if: inputs.checkout_api
+        with:
+          repository: tyaga-gym/tyaga-api
+          path: tyaga-api
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node_version }}
           cache: npm
-          registry-url: "https://npm.pkg.github.com"
-          scope: "@tyaga-app"
+          cache-dependency-path: ${{ inputs.repo_dir }}/package-lock.json
+      - name: Install sibling dependencies (core)
+        if: inputs.checkout_core
+        working-directory: tyaga-core
+        run: npm ci
+      - name: Install and build sibling dependencies (api)
+        if: inputs.checkout_api
+        working-directory: tyaga-api
+        run: npm ci && npm run build
       - name: Install dependencies
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_TOKEN || github.token }}
         run: npm ci
       - name: Check migrations
         if: inputs.run_migrations_check

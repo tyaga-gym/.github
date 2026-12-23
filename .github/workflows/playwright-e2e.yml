@@ -6,12 +6,11 @@ on:
         type: number
         default: 8
     secrets:
-      PACKAGES_TOKEN:
+      ORG_READ_TOKEN:
         required: false
 
 permissions:
   contents: read
-  packages: read
 
 jobs:
   e2e:
@@ -24,23 +23,41 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: tyaga-app
+      - uses: actions/checkout@v7
+        with:
+          repository: tyaga-gym/tyaga-core
+          path: tyaga-core
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v7
+        with:
+          repository: tyaga-gym/tyaga-api
+          path: tyaga-api
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
-          registry-url: "https://npm.pkg.github.com"
-          scope: "@tyaga-app"
-      - env:
-          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_TOKEN || github.token }}
+          cache-dependency-path: tyaga-app/package-lock.json
+      - name: Install sibling core deps
+        working-directory: tyaga-core
         run: npm ci
-      - run: npm run build
-      - run: npx playwright install chromium
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ inputs.shards }}
+      - name: Install and build sibling api deps
+        working-directory: tyaga-api
+        run: npm ci && npm run build
+      - name: Install, build, and run E2E shard
+        working-directory: tyaga-app
+        run: |
+          npm ci
+          npm run build
+          npx playwright install chromium
+          npm run test:e2e -- --shard=${{ matrix.shard }}/${{ inputs.shards }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-e2e-artifacts-${{ matrix.shard }}
           path: |
-            playwright-report/
-            test-results/
+            tyaga-app/playwright-report/
+            tyaga-app/test-results/
           retention-days: 14
