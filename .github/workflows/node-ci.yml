@@ -97,6 +97,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      - name: Run open-source gitleaks CLI
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          gh release download -R gitleaks/gitleaks --pattern '*_linux_x64.tar.gz' --dir "$tmp"
+          tar -xzf "$tmp"/*_linux_x64.tar.gz -C "$tmp" gitleaks
+          "$tmp/gitleaks" git --no-banner --redact .
