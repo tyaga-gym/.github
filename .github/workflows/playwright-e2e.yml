@@ -41,7 +41,7 @@ jobs:
           cache: npm
           cache-dependency-path: tyaga-app/package-lock.json
       - name: Cache Playwright Chromium
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('tyaga-app/package-lock.json') }}
@@ -91,7 +91,7 @@ jobs:
           cache: npm
           cache-dependency-path: tyaga-app/package-lock.json
       - name: Cache Playwright Chromium
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('tyaga-app/package-lock.json') }}
