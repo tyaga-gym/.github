@@ -50,15 +50,15 @@
 
 Все переиспользуемые workflow работают с минимальными правами (`contents: read`, с повышением до `packages: write` только при публикации GHCR-образа) и проверяются через `actionlint`.
 
-| Workflow | Назначение | Вызывающие репо | Ключевые `inputs` (по умолчанию) | `secrets` |
-| --- | --- | --- | --- | --- |
-| [`node-ci.yml`](.github/workflows/node-ci.yml) | Lint, `tsc`, test-typecheck, `check:deps`, `check:migrations`, unit-тесты, сборка + `gitleaks` | `tyaga-core`, `tyaga-api`, `tyaga-app` | `node_version` (`"24"`), `repo_dir` (`"."`), `checkout_core`, `checkout_api`, `run_migrations_check`, `run_typecheck_tests`, `run_build`, `run_deps_check` | `ORG_READ_TOKEN` *(opt)* |
-| [`playwright-e2e.yml`](.github/workflows/playwright-e2e.yml) | Предсборка `dist/` + 8 параллельных E2E-шардов + визуальная регрессия Chromium | `tyaga-app` | `shards` (`8`) | `ORG_READ_TOKEN` *(opt)* |
-| [`android-ci.yml`](.github/workflows/android-ci.yml) | Java 21 + Android SDK 36, `build:android`, `./gradlew assembleDebug testDebugUnitTest` | `tyaga-app` | — | `ORG_READ_TOKEN` *(opt)* |
-| [`verifier-verify.yml`](.github/workflows/verifier-verify.yml) | Rust (`fmt`, `clippy`, `test`, `release`), Go (`vet`, `test -race`), Lean 4 (`lake build`, `0 sorry`, `#print axioms`, `tyaga-lean-oracle`), `2 048` diff-кейсов, hardened `linux/amd64` контейнер | `tyaga-verified-core` | `image_name` *(req)*, `push_image` (`false`), `runner_label` (`ubuntu-latest`), `run_lean_proofs` (`true`) | — |
-| [`cf-deploy.yml`](.github/workflows/cf-deploy.yml) | Сборка `core` + `api` + статики `tyaga-app` и `wrangler deploy` (`--dry-run` или live) | `tyaga-api` | `environment` *(req)*, `wrangler_config` *(req)*, `dry_run` (`true`), `include_app_assets` (`true`) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ORG_READ_TOKEN` *(opt)* |
-| [`ecosystem-smoke.yml`](.github/workflows/ecosystem-smoke.yml) | Кросс-репо checkout (`dev` + `core` + `api` + `verified-core`) и живой smoke `VerifierClient -> Go shim -> Rust worker` | `tyaga-dev` | `node_version` (`"24"`), `go_version` (`"1.24"`) | `ORG_READ_TOKEN` *(opt)* |
-| [`ci.yml`](.github/workflows/ci.yml) | Внутренний CI этого репозитория: `actionlint v1.7.12`, парсинг YAML и проверка SVG/ссылок | `.github` | — | — |
+| Workflow | Назначение и вызывающие репо | Контракт (`inputs` / `secrets`) |
+| --- | --- | --- |
+| [`node-ci.yml`](.github/workflows/node-ci.yml) | **Вызывают:** `tyaga-core`, `tyaga-api`, `tyaga-app`<br/>Lint, `tsc`, test-typecheck, `check:deps`, `check:migrations`, unit-тесты, сборка + `gitleaks` | **Inputs:** `node_version` (`"24"`), `repo_dir` (`"."`), `checkout_core`, `checkout_api`, `run_migrations_check`, `run_typecheck_tests`, `run_build`, `run_deps_check`<br/>**Secrets:** `ORG_READ_TOKEN` *(opt)* |
+| [`playwright-e2e.yml`](.github/workflows/playwright-e2e.yml) | **Вызывает:** `tyaga-app`<br/>Предсборка `dist/` + 8 параллельных E2E-шардов + визуальная регрессия Chromium | **Inputs:** `shards` (`8`)<br/>**Secrets:** `ORG_READ_TOKEN` *(opt)* |
+| [`android-ci.yml`](.github/workflows/android-ci.yml) | **Вызывает:** `tyaga-app`<br/>Java 21 + Android SDK 36, `build:android`, `./gradlew assembleDebug testDebugUnitTest` | **Secrets:** `ORG_READ_TOKEN` *(opt)* |
+| [`verifier-verify.yml`](.github/workflows/verifier-verify.yml) | **Вызывает:** `tyaga-verified-core`<br/>Rust (`fmt`, `clippy`, `test`, `release`), Go (`vet`, `test -race`), Lean 4 (`lake build`, `0 sorry`, `#print axioms`, `tyaga-lean-oracle`), `2 048` diff-кейсов, hardened `linux/amd64` контейнер | **Inputs:** `image_name` *(req)*, `push_image` (`false`), `runner_label` (`ubuntu-latest`), `run_lean_proofs` (`true`) |
+| [`cf-deploy.yml`](.github/workflows/cf-deploy.yml) | **Вызывает:** `tyaga-api`<br/>Сборка `core` + `api` + статики `tyaga-app` и `wrangler deploy` (`--dry-run` или live) | **Inputs:** `environment` *(req)*, `wrangler_config` *(req)*, `dry_run` (`true`), `include_app_assets` (`true`)<br/>**Secrets:** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ORG_READ_TOKEN` *(opt)* |
+| [`ecosystem-smoke.yml`](.github/workflows/ecosystem-smoke.yml) | **Вызывает:** `tyaga-dev`<br/>Кросс-репо checkout (`dev` + `core` + `api` + `verified-core`) и живой smoke `VerifierClient -> Go shim -> Rust worker` | **Inputs:** `node_version` (`"24"`), `go_version` (`"1.24"`)<br/>**Secrets:** `ORG_READ_TOKEN` *(opt)* |
+| [`ci.yml`](.github/workflows/ci.yml) | **Вызывает:** `.github`<br/>Внутренний CI репозитория: `actionlint v1.7.12`, парсинг YAML и проверка SVG/ссылок | — |
 
 ### Кросс-репо checkout (`file:../`) и безопасность цепочки поставок
 
