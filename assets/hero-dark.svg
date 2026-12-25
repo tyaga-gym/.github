@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 330" width="1200" height="330" role="img" aria-label="Тяга (Tyaga) — силовой дневник тренировок, офлайн-ядро и формальная биомеханика">
+  <defs>
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#08080a"/>
+      <stop offset="55%" stop-color="#0d0e13"/>
+      <stop offset="100%" stop-color="#13141a"/>
+    </linearGradient>
+    <radialGradient id="accent-glow" cx="14%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#e2441f" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#e2441f" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#e2441f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="emerald-glow" cx="88%" cy="28%" r="42%">
+      <stop offset="0%" stop-color="#34c785" stop-opacity="0.16"/>
+      <stop offset="60%" stop-color="#4ab8e8" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#34c785" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vermilion-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f2532e"/>
+      <stop offset="100%" stop-color="#c93513"/>
+    </linearGradient>
+    <linearGradient id="wave-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e2441f"/>
+      <stop offset="55%" stop-color="#f0a92e"/>
+      <stop offset="100%" stop-color="#34c785"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+    <style>
+      .mono { font-family: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
+      .sans { font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+      @keyframes pulseRing {
+        0% { transform: scale(1); opacity: 0.75; }
+        70% { transform: scale(2.1); opacity: 0; }
+        100% { transform: scale(2.1); opacity: 0; }
+      }
+      @keyframes dashFlow {
+        to { stroke-dashoffset: -48; }
+      }
+      .pulse-ring {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: pulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+      .flow-line {
+        stroke-dasharray: 8 8;
+        animation: dashFlow 3.2s linear infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pulse-ring, .flow-line { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1198" height="328" rx="18" fill="url(#bg-grad)" stroke="rgba(255,255,255,0.11)" stroke-width="1.2"/>
+  <rect x="1" y="1" width="1198" height="328" rx="18" fill="url(#grid)"/>
+  <rect x="1" y="1" width="1198" height="328" rx="18" fill="url(#accent-glow)"/>
+  <rect x="1" y="1" width="1198" height="328" rx="18" fill="url(#emerald-glow)"/>
+
+  <!-- Top Telemetry Eyebrow -->
+  <circle cx="55" cy="40" r="4" fill="#34c785"/>
+  <circle cx="55" cy="40" r="4" fill="none" stroke="#34c785" stroke-width="1.5" class="pulse-ring"/>
+  <text x="70" y="44" fill="#c8c6be" font-size="11.5" font-weight="600" letter-spacing="1.6" class="mono">TYAGA-GYM · OPEN ECOSYSTEM · ARCHITECTURE v4</text>
+
+  <!-- Top-Right Stack Badges -->
+  <g transform="translate(734, 24)">
+    <rect x="0" y="0" width="136" height="28" rx="14" fill="#1a1b22" stroke="rgba(74,184,232,0.35)"/>
+    <circle cx="15" cy="14" r="3.5" fill="#4ab8e8"/>
+    <text x="26" y="18" fill="#d9eef8" font-size="11.5" font-weight="600" class="mono">PWA + Android</text>
+
+    <rect x="146" y="0" width="136" height="28" rx="14" fill="#1a1b22" stroke="rgba(226,68,31,0.4)"/>
+    <circle cx="161" cy="14" r="3.5" fill="#e2441f"/>
+    <text x="172" y="18" fill="#f7dfd8" font-size="11.5" font-weight="600" class="mono">Workers + D1</text>
+
+    <rect x="292" y="0" width="126" height="28" rx="14" fill="#1a1b22" stroke="rgba(52,199,133,0.4)"/>
+    <circle cx="307" cy="14" r="3.5" fill="#34c785"/>
+    <text x="318" y="18" fill="#d5f5e5" font-size="11.5" font-weight="600" class="mono">Lean 4 · Rust</text>
+  </g>
+
+  <!-- Emblem Mark -->
+  <g transform="translate(48, 82)">
+    <rect x="0" y="0" width="100" height="100" rx="24" fill="#14151b" stroke="rgba(226,68,31,0.55)" stroke-width="1.5"/>
+    <rect x="6" y="6" width="88" height="88" rx="19" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+    <rect x="11" y="43" width="8" height="14" rx="2" fill="#908e86"/>
+    <rect x="81" y="43" width="8" height="14" rx="2" fill="#908e86"/>
+    <rect x="21" y="30" width="13" height="40" rx="3.5" fill="url(#vermilion-grad)"/>
+    <rect x="66" y="30" width="13" height="40" rx="3.5" fill="url(#vermilion-grad)"/>
+    <rect x="34" y="45" width="32" height="10" rx="2" fill="#f5f4f0"/>
+    <rect x="46" y="43" width="8" height="14" rx="1.5" fill="#34c785"/>
+  </g>
+
+  <!-- Title & Subtitle (strictly within x=172..804) -->
+  <text x="172" y="124" fill="#f5f4f0" font-size="50" font-weight="800" letter-spacing="3" class="sans">ТЯГА</text>
+  <text x="328" y="124" fill="#e2441f" font-size="26" font-weight="700" letter-spacing="2" class="mono">// TYAGA</text>
+  <text x="172" y="156" fill="#f5f4f0" font-size="16.5" font-weight="600" class="sans">Силовой дневник · Офлайн-ядро · Формальная биомеханика</text>
+  <text x="172" y="182" fill="#9c9a92" font-size="13.5" font-weight="400" class="sans">Авторегуляция DUP v2/v3 · Cloudflare D1 · 3-сторонняя сверка Lean 4 ↔ Rust ↔ TS</text>
+  <text x="172" y="205" fill="#87857e" font-size="12" font-weight="500" class="mono">offline handleApi (sql.js) · 92 кинем. дескриптора · 918 упражнений wger RU</text>
+
+  <!-- Right Telemetry Panel -->
+  <g transform="translate(848, 76)">
+    <rect x="0" y="0" width="304" height="142" rx="14" fill="#121319" stroke="rgba(255,255,255,0.11)" stroke-width="1"/>
+    <text x="18" y="25" fill="#908e86" font-size="10.5" font-weight="700" letter-spacing="1.4" class="mono">BIOMECH KERNEL</text>
+    <rect x="220" y="11" width="68" height="20" rx="10" fill="rgba(52,199,133,0.14)" stroke="rgba(52,199,133,0.45)"/>
+    <text x="254" y="24.5" text-anchor="middle" fill="#34c785" font-size="10" font-weight="700" letter-spacing="0.8" class="mono">PROVED</text>
+
+    <!-- Force / Invariant Curve -->
+    <line x1="18" y1="68" x2="286" y2="68" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+    <path d="M 18 78 C 66 78, 88 46, 142 54 C 188 61, 218 38, 286 42" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+    <path d="M 18 78 C 66 78, 88 46, 142 54 C 188 61, 218 38, 286 42" fill="none" stroke="url(#wave-grad)" stroke-width="2.5" stroke-linecap="round" class="flow-line"/>
+    <circle cx="142" cy="54" r="4" fill="#f0a92e"/>
+    <circle cx="286" cy="42" r="4" fill="#34c785"/>
+
+    <!-- Mini Metrics inside panel -->
+    <line x1="18" y1="92" x2="286" y2="92" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+    <text x="18" y="115" fill="#f5f4f0" font-size="18" font-weight="700" class="mono">44</text>
+    <text x="18" y="130" fill="#908e86" font-size="10.5" class="sans">Теоремы Lean 4</text>
+
+    <text x="124" y="115" fill="#34c785" font-size="18" font-weight="700" class="mono">0</text>
+    <text x="124" y="130" fill="#908e86" font-size="10.5" class="sans">sorry / admit</text>
+
+    <text x="218" y="115" fill="#e2441f" font-size="18" font-weight="700" class="mono">15</text>
+    <text x="218" y="130" fill="#908e86" font-size="10.5" class="sans">Инвариантов</text>
+  </g>
+
+  <!-- Bottom Telemetry Strip (4 equal cards) -->
+  <g transform="translate(48, 242)">
+    <rect x="0" y="0" width="264" height="60" rx="10" fill="#13141a" stroke="rgba(255,255,255,0.09)"/>
+    <rect x="0" y="12" width="3.5" height="36" rx="1.75" fill="#e2441f"/>
+    <text x="16" y="26" fill="#f5f4f0" font-size="15" font-weight="700" class="sans">35 мышц · 15 INV</text>
+    <text x="16" y="45" fill="#908e86" font-size="11.5" class="mono">BiomechanicalVerifier (TS)</text>
+
+    <rect x="280" y="0" width="264" height="60" rx="10" fill="#13141a" stroke="rgba(255,255,255,0.09)"/>
+    <rect x="280" y="12" width="3.5" height="36" rx="1.75" fill="#34c785"/>
+    <text x="296" y="26" fill="#f5f4f0" font-size="15" font-weight="700" class="sans">44 теоремы Lean 4</text>
+    <text x="296" y="45" fill="#908e86" font-size="11.5" class="mono">v4.37.1 · #print axioms</text>
+
+    <rect x="560" y="0" width="264" height="60" rx="10" fill="#13141a" stroke="rgba(255,255,255,0.09)"/>
+    <rect x="560" y="12" width="3.5" height="36" rx="1.75" fill="#4ab8e8"/>
+    <text x="576" y="26" fill="#f5f4f0" font-size="15" font-weight="700" class="sans">6 500+ Diff &amp; DRT</text>
+    <text x="576" y="45" fill="#908e86" font-size="11.5" class="mono">Lean 4 ↔ Rust ↔ TypeScript</text>
+
+    <rect x="840" y="0" width="264" height="60" rx="10" fill="#13141a" stroke="rgba(255,255,255,0.09)"/>
+    <rect x="840" y="12" width="3.5" height="36" rx="1.75" fill="#f0a92e"/>
+    <text x="856" y="26" fill="#f5f4f0" font-size="15" font-weight="700" class="sans">100% Offline-First</text>
+    <text x="856" y="45" fill="#908e86" font-size="11.5" class="mono">sql.js · 22 SQL · D1 Sync</text>
+  </g>
+</svg>

@@ -1,16 +1,35 @@
-name: Feature Request
-description: Предложить улучшение
+name: "✨ Feature Request"
+description: Предложить новую функциональность или улучшение UX/инструментов
+title: "[Feat]: "
 labels: [enhancement]
 body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Целевой компонент
+      options:
+        - "tyaga-app (UI / PWA / Android)"
+        - "tyaga-api (HTTP API / Sync / Push)"
+        - "tyaga-core (Методика / Биомеханика / Каталог)"
+        - "tyaga-verified-core (Формальная верификация / Sidecar)"
+        - "tyaga-dev / .github (DevEx / CI)"
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:
       label: Проблема / задача
+      description: Какую пользовательскую или инженерную задачу решает это улучшение?
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Предложение
+      label: Предлагаемое решение
     validations:
       required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Ограничения и влияние на офлайн-режим / контракты
+      placeholder: Например, совместимость с sql.js, обратная совместимость снимков тренировок или схемы D1.

@@ -1,11 +1,30 @@
-name: Bug Report
-description: Сообщить об ошибке
+name: "🐛 Bug Report"
+description: Сообщить об ошибке в приложении, API, верификаторе или сборке
+title: "[Bug]: "
 labels: [bug]
 body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Компонент / платформа
+      options:
+        - "tyaga-app — Web PWA"
+        - "tyaga-app — Android APK (Capacitor)"
+        - "tyaga-api — Cloudflare Workers / D1"
+        - "tyaga-core — Доменная логика / Биомеханика / Каталог"
+        - "tyaga-verified-core — Lean 4 / Rust worker / Go shim"
+        - "tyaga-dev / .github — Docker / Локальный запуск / CI"
+    validations:
+      required: true
   - type: textarea
     id: steps
     attributes:
       label: Шаги воспроизведения
+      description: Кратко опишите, как воспроизвести ошибку.
+      placeholder: |
+        1. Открыть ...
+        2. Ввести / нажать ...
+        3. Увидеть ошибку ...
     validations:
       required: true
   - type: textarea
@@ -23,4 +42,10 @@ body:
   - type: input
     id: version
     attributes:
-      label: Версия / платформа (PWA, Android APK, API, Verifier sidecar)
+      label: Версия / SHA коммита / окружение
+      placeholder: "например: main@abc1234, Chrome 131 / Android 15 / Node 24"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи, скриншоты или стектрейс
+      description: Убедитесь, что в логах нет токенов, паролей и приватных ключей.

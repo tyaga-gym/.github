@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔐 Сообщить об уязвимости (Private Vulnerability Reporting)
+    url: https://github.com/tyaga-gym/.github/blob/main/SECURITY.md
+    about: Не публикуйте уязвимости в открытых Issues — используйте приватную форму Security Advisory в нужном репозитории.
+  - name: 🧭 Карта экосистемы и быстрый старт
+    url: https://github.com/tyaga-gym
+    about: Архитектура всех 6 репозиториев, инструкции по локальному запуску (tyaga-dev) и навигация.
+  - name: 📖 Руководство контрибьютора
+    url: https://github.com/tyaga-gym/.github/blob/main/CONTRIBUTING.md
+    about: Границы между пакетами, правила БД-миграций и требования к PR.

@@ -51,3 +51,35 @@ jobs:
               puts "OK #{f}"
             end
           '
+      - name: Validate SVG assets and README references
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, re, sys
+          import xml.etree.ElementTree as ET
+
+          svg_files = sorted(pathlib.Path("assets").glob("*.svg"))
+          if not svg_files:
+              print("::error::Expected SVG assets under assets/")
+              sys.exit(1)
+
+          for svg in svg_files:
+              root = ET.parse(svg).getroot()
+              if not root.tag.endswith("svg") or not root.attrib.get("viewBox"):
+                  print(f"::error::Invalid SVG root/viewBox in {svg}")
+                  sys.exit(1)
+              print(f"OK {svg} (viewBox={root.attrib['viewBox']})")
+
+          for doc in [pathlib.Path("README.md"), pathlib.Path("profile/README.md")]:
+              text = doc.read_text(encoding="utf-8")
+              refs = sorted(set(re.findall(r"assets/[A-Za-z0-9_.-]+\.svg", text)))
+              if not refs:
+                  print(f"::error::No SVG asset references found in {doc}")
+                  sys.exit(1)
+              for ref in refs:
+                  p = pathlib.Path(ref)
+                  if not p.is_file():
+                      print(f"::error::{doc} references missing asset {ref}")
+                      sys.exit(1)
+                  print(f"OK {doc} -> {ref}")
+          PY

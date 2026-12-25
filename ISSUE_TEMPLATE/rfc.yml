@@ -1,22 +1,36 @@
-name: Architecture RFC
-description: Предложение по изменению границ, контрактов или архитектуры
+name: "📐 Architecture RFC"
+description: Предложение по изменению архитектурных границ, контрактов, БД или протоколов
+title: "[RFC]: "
 labels: [rfc]
 body:
+  - type: checkboxes
+    id: affected_contracts
+    attributes:
+      label: Затрагиваемые контракты и границы
+      options:
+        - label: "`@tyaga-app/core` / доменные инварианты (`INV-01..15`, DUP v2/v3)"
+        - label: "`@tyaga-app/api-core` / `openapi.yaml` / sync-протокол"
+        - label: "Схема БД SQLite/D1 (`drizzle/` миграции)"
+        - label: "`wire-v1` / `wire-v2` / Lean 4 доказательства (`tyaga-verified-core`)"
+        - label: "Схема `file:../` или reusable CI/CD workflows (`.github`)"
   - type: textarea
     id: context
     attributes:
       label: Контекст и мотивация
+      description: Почему текущие границы или контракты недостаточны?
     validations:
       required: true
   - type: textarea
     id: design
     attributes:
-      label: Дизайн, контракты и миграция
+      label: Дизайн, контракты и план миграции
+      description: Опишите целевую архитектуру, совместимость исторических данных и поэтапный план выката.
     validations:
       required: true
   - type: textarea
     id: risks
     attributes:
-      label: Риски и fallback
+      label: Риски, инварианты безопасности и fallback
+      description: Что может пойти не так и как обеспечивается fail-closed / деградация в офлайн-режиме?
     validations:
       required: true
