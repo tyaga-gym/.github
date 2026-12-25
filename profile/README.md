@@ -23,6 +23,7 @@
 <img src="https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-F38020?style=flat-square&labelColor=13141a&logo=cloudflare&logoColor=white" alt="Cloudflare Workers + D1" />
 <img src="https://img.shields.io/badge/Rust%20%2B%20Go-wire--v1%20%2F%20v2-e2441f?style=flat-square&labelColor=13141a&logo=rust&logoColor=white" alt="Rust and Go Sidecar" />
 <img src="https://img.shields.io/badge/Lean%204-v4.37.1%20(0%20sorry)-34c785?style=flat-square&labelColor=13141a" alt="Lean 4 v4.37.1" />
+<a href="https://github.com/tyaga-gym/.github/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0%20(MIT%20%2B%20NO%20CLAUDE)-e2441f?style=flat-square&labelColor=13141a" alt="MIT + NO CLAUDE License (MITNC-1.0)" /></a>
 <a href="https://github.com/tyaga-gym/.github/blob/main/SECURITY.md"><img src="https://img.shields.io/badge/Security-Policy-f0a92e?style=flat-square&labelColor=13141a&logo=shield&logoColor=white" alt="Security Policy" /></a>
 
 <br/><br/>
@@ -171,6 +172,7 @@ make smoke-verifier # Сквозной smoke: tyaga-api VerifierClient -> Go shi
 
 ## Участие и безопасность
 
+- **Лицензия:** собственный код и артефакты организации распространяются по **MIT + NO CLAUDE License (`MITNC-1.0`)** — см. [`LICENSE`](https://github.com/tyaga-gym/.github/blob/main/LICENSE); сторонние наборы данных (`wger`) и библиотеки сохраняют свои исходные лицензии.
 - **Политика безопасности:** уязвимости нельзя публиковать в открытых Issues — используйте **GitHub Private Vulnerability Reporting**. Подробнее в [`SECURITY.md`](https://github.com/tyaga-gym/.github/blob/main/SECURITY.md).
 - **Правила контрибьюции:** архитектурные границы, работа со схемой БД без runtime DDL, требования к PR и локальным проверкам описаны в [`CONTRIBUTING.md`](https://github.com/tyaga-gym/.github/blob/main/CONTRIBUTING.md).
 - **Поддержка и навигация:** [`SUPPORT.md`](https://github.com/tyaga-gym/.github/blob/main/SUPPORT.md) · [`CODE_OF_CONDUCT.md`](https://github.com/tyaga-gym/.github/blob/main/CODE_OF_CONDUCT.md).

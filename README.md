@@ -12,6 +12,7 @@
 <img src="https://img.shields.io/badge/actionlint-v1.7.12%20(sha256)-4ab8e8?style=flat-square&labelColor=13141a" alt="actionlint v1.7.12" />
 <img src="https://img.shields.io/badge/gitleaks-v8.30.1%20(sha256)-e2441f?style=flat-square&labelColor=13141a" alt="gitleaks v8.30.1" />
 <img src="https://img.shields.io/badge/Dependabot-weekly%20grouped-f0a92e?style=flat-square&labelColor=13141a" alt="Dependabot" />
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0%20(MIT%20%2B%20NO%20CLAUDE)-e2441f?style=flat-square&labelColor=13141a" alt="MIT + NO CLAUDE License (MITNC-1.0)" /></a>
 <a href="https://github.com/tyaga-gym"><img src="https://img.shields.io/badge/Org%20Profile-tyaga--gym-f5f4f0?style=flat-square&labelColor=13141a" alt="tyaga-gym Organization" /></a>
 
 </div>
@@ -34,6 +35,7 @@
 | --- | --- | --- |
 | [`profile/README.md`](profile/README.md) | Публичный профиль организации и карта архитектуры | Страница [`github.com/tyaga-gym`](https://github.com/tyaga-gym) |
 | [`assets/`](assets/) | Двухтемные (`-dark.svg` / `-light.svg`) векторные схемы и баннеры | Org Profile & Root README |
+| [`LICENSE`](LICENSE) | Лицензия **MIT + NO CLAUDE (`MITNC-1.0`, `LicenseRef-MITNC-1.0`)** | Этот репозиторий (и стандарт для всех проектов) |
 | [`SECURITY.md`](SECURITY.md) | Политика раскрытия уязвимостей, контракт sidecar и границы верификации | Вся организация |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Архитектурные инварианты, схема `file:../` и требования к PR | Вся организация |
 | [`SUPPORT.md`](SUPPORT.md) | Навигация по баг-репортам, RFC и локальной диагностике | Вся организация |

@@ -30,7 +30,7 @@ make test       # полный прогон проверок во всех ре�
 - **Без runtime DDL:** любые изменения схемы SQLite/D1 оформляются новой миграцией в `tyaga-core/drizzle/` и проверяются через `npm run check:migrations`.
 - **Авторитетность верификатора:** TypeScript `BiomechanicalVerifier` в `tyaga-core` остаётся единственным источником истины в runtime; `tyaga-verified-core` работает только в `VERIFIER_MODE=off|shadow`.
 - **Строгость Lean 4:** любые изменения в `lean/TyagaVerifier/` не должны содержать `sorry`/`admit`, должны компилироваться без предупреждений и использовать только стандартные аксиомы (`propext`, `Classical.choice`, `Quot.sound`).
-- **Лицензирование данных `wger`:** не удаляйте поля атрибуции, URL источников и CC BY-SA / CC0 лицензии из `tyaga-core/data/`.
+- **Лицензирование (`MITNC-1.0`) и внешние данные:** собственный код и документация организации распространяются под лицензией **MIT + NO CLAUDE License (`MITNC-1.0`, `LicenseRef-MITNC-1.0`)** — см. [`LICENSE`](LICENSE). Не удаляйте поля атрибуции, URL источников и CC BY-SA / CC0 лицензии из `tyaga-core/data/`, а также `THIRD_PARTY_NOTICES.md`.
 - **Нулевая терпимость к предупреждениям:** `eslint . --max-warnings=0`, `tsc --noEmit`, `cargo clippy -- -D warnings`, `go vet ./...`, `go test -race ./...`, `actionlint`.
 
 ## 4. Перед открытием Pull Request
