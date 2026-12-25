@@ -1,0 +1,53 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cache actionlint
+        id: actionlint-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/bin/actionlint
+          key: actionlint-${{ runner.os }}-${{ runner.arch }}-v1.7.12
+      - name: Install pinned actionlint v1.7.12
+        if: steps.actionlint-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz" \
+            -o "$tmp/actionlint.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $tmp/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/actionlint.tar.gz" -C "$HOME/.local/bin" actionlint
+          chmod +x "$HOME/.local/bin/actionlint"
+      - name: Lint GitHub Actions workflows with actionlint
+        run: ~/.local/bin/actionlint .github/workflows/*.yml
+      - name: Validate YAML syntax across repository
+        run: |
+          set -euo pipefail
+          ruby -ryaml -e '
+            files = Dir.glob("**/*.{yml,yaml}", File::FNM_DOTMATCH)
+              .reject { |f| f.start_with?(".git/") || f.include?("/.git/") }
+              .sort
+            abort("No YAML files found") if files.empty?
+            files.each do |f|
+              YAML.safe_load_file(f, aliases: true)
+              puts "OK #{f}"
+            end
+          '

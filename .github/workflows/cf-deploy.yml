@@ -31,6 +31,20 @@ jobs:
     environment: ${{ inputs.environment }}
     timeout-minutes: 15
     steps:
+      - name: Require Cloudflare credentials for live deploy
+        if: ${{ !inputs.dry_run }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "${CLOUDFLARE_API_TOKEN}" ]] || missing+=("CLOUDFLARE_API_TOKEN")
+          [[ -n "${CLOUDFLARE_ACCOUNT_ID}" ]] || missing+=("CLOUDFLARE_ACCOUNT_ID")
+          if [[ ${#missing[@]} -gt 0 ]]; then
+            echo "::error::Live Cloudflare deploy requires secrets: ${missing[*]}"
+            exit 1
+          fi
       - uses: actions/checkout@v7
         with:
           path: tyaga-api
@@ -49,9 +63,7 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: |
-            tyaga-api/package-lock.json
-            tyaga-app/package-lock.json
+          cache-dependency-path: "**/package-lock.json"
       - name: Install sibling core deps
         working-directory: tyaga-core
         run: npm ci

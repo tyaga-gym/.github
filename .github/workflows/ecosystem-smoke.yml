@@ -1,0 +1,96 @@
+name: Reusable Ecosystem Smoke
+on:
+  workflow_call:
+    inputs:
+      node_version:
+        type: string
+        default: "24"
+      go_version:
+        type: string
+        default: "1.24"
+    secrets:
+      ORG_READ_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  ecosystem_smoke:
+    name: Cross-repo API <-> Go shim <-> Rust worker smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        if: github.repository == 'tyaga-gym/tyaga-dev'
+        with:
+          path: tyaga-dev
+      - uses: actions/checkout@v7
+        if: github.repository != 'tyaga-gym/tyaga-dev'
+        with:
+          repository: tyaga-gym/tyaga-dev
+          path: tyaga-dev
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+
+      - uses: actions/checkout@v7
+        if: github.repository == 'tyaga-gym/tyaga-core'
+        with:
+          path: tyaga-core
+      - uses: actions/checkout@v7
+        if: github.repository != 'tyaga-gym/tyaga-core'
+        with:
+          repository: tyaga-gym/tyaga-core
+          path: tyaga-core
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+
+      - uses: actions/checkout@v7
+        if: github.repository == 'tyaga-gym/tyaga-api'
+        with:
+          path: tyaga-api
+      - uses: actions/checkout@v7
+        if: github.repository != 'tyaga-gym/tyaga-api'
+        with:
+          repository: tyaga-gym/tyaga-api
+          path: tyaga-api
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+
+      - uses: actions/checkout@v7
+        if: github.repository == 'tyaga-gym/tyaga-verified-core'
+        with:
+          path: tyaga-verified-core
+      - uses: actions/checkout@v7
+        if: github.repository != 'tyaga-gym/tyaga-verified-core'
+        with:
+          repository: tyaga-gym/tyaga-verified-core
+          path: tyaga-verified-core
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tyaga-verified-core/worker
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ inputs.go_version }}
+          cache: true
+          cache-dependency-path: tyaga-verified-core/shim/go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+          cache-dependency-path: "**/package-lock.json"
+
+      - name: Build Rust verifier worker
+        run: cargo build --manifest-path tyaga-verified-core/worker/Cargo.toml --release --locked
+      - name: Build Go HTTP verifier shim
+        working-directory: tyaga-verified-core/shim
+        run: go build -o ../bin/tyaga-verifier-shim .
+      - name: Install tyaga-core dependencies
+        working-directory: tyaga-core
+        run: npm ci
+      - name: Install tyaga-api dependencies
+        working-directory: tyaga-api
+        run: npm ci
+      - name: Run cross-repo API <-> verifier smoke test
+        working-directory: tyaga-dev
+        run: ../tyaga-api/node_modules/.bin/tsx scripts/smoke-api-verifier.mjs

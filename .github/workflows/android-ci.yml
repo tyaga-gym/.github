@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: tyaga-app/package-lock.json
+          cache-dependency-path: "**/package-lock.json"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -41,8 +41,19 @@ jobs:
           cmdline-tools-version: "13114758"
           packages: platform-tools
           log-accepted-android-sdk-licenses: "true"
-      - run: yes | sdkmanager --licenses >/dev/null || true
-      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Cache Android SDK platform and build-tools
+        id: android-sdk-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms/android-36
+            ${{ env.ANDROID_HOME }}/build-tools/36.0.0
+          key: android-sdk-${{ runner.os }}-36-36.0.0
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses >/dev/null || true
+      - name: Install Android SDK platform and build-tools
+        if: steps.android-sdk-cache.outputs.cache-hit != 'true'
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Install sibling core deps
         working-directory: tyaga-core
         run: npm ci
@@ -54,5 +65,14 @@ jobs:
         run: |
           npm ci
           npm run build:android
-      - run: ./gradlew assembleDebug testDebugUnitTest --no-daemon
+      - name: Assemble debug APK and run Android unit tests
         working-directory: tyaga-app/android
+        run: ./gradlew assembleDebug testDebugUnitTest --no-daemon
+      - name: Upload Android unit test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-unit-test-reports
+          path: tyaga-app/android/app/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -11,6 +11,9 @@ on:
       runner_label:
         type: string
         default: ubuntu-latest
+      run_lean_proofs:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -23,16 +26,22 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt
-      - uses: actions/setup-go@v5
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: worker
+      - uses: actions/setup-go@v7
         with:
           go-version: "1.24"
+          cache: true
+          cache-dependency-path: shim/go.mod
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - name: Format, test, and build Rust wire-v1 worker
+      - name: Format, lint, test, and build Rust worker
         run: |
           cargo fmt --manifest-path worker/Cargo.toml --all -- --check
+          cargo clippy --manifest-path worker/Cargo.toml --all-targets -- -D warnings
           cargo test --manifest-path worker/Cargo.toml --locked
           cargo build --manifest-path worker/Cargo.toml --release --locked
       - name: Test and build Go HTTP shim
@@ -44,8 +53,285 @@ jobs:
       - name: Run real-worker HTTP differential tests
         run: node tests/diff/run.ts
 
+  lean_proofs:
+    if: inputs.run_lean_proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check for Lean 4 proof workspace
+        id: check_lean
+        run: |
+          if [[ -f lean/lakefile.toml || -f lean/lakefile.lean ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No lean/lakefile.toml found; skipping Lean 4 proof verification."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build Lean 4 proofs
+        if: steps.check_lean.outputs.present == 'true'
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          build: "true"
+          use-github-cache: "true"
+      - name: Verify zero sorry in Lean proofs
+        if: steps.check_lean.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          root = pathlib.Path("lean/TyagaVerifier")
+          if not root.is_dir():
+              print("::error::Expected lean/TyagaVerifier/ directory")
+              sys.exit(1)
+
+          lean_files = sorted(root.rglob("*.lean"))
+          if not lean_files:
+              print("::error::No .lean files found under lean/TyagaVerifier/")
+              sys.exit(1)
+
+          def strip_comments(src: str) -> str:
+              out = []
+              i = 0
+              n = len(src)
+              depth = 0
+              in_str = False
+              while i < n:
+                  if depth == 0 and not in_str and src[i] == '"':
+                      in_str = True
+                      out.append('"')
+                      i += 1
+                  elif in_str:
+                      if src[i] == "\\" and i + 1 < n:
+                          out.append("  ")
+                          i += 2
+                      elif src[i] == '"':
+                          in_str = False
+                          out.append('"')
+                          i += 1
+                      else:
+                          out.append("\n" if src[i] == "\n" else " ")
+                          i += 1
+                  elif src[i : i + 2] == "/-":
+                      depth += 1
+                      out.append("  ")
+                      i += 2
+                  elif depth > 0 and src[i : i + 2] == "-/":
+                      depth -= 1
+                      out.append("  ")
+                      i += 2
+                  elif depth > 0:
+                      out.append("\n" if src[i] == "\n" else " ")
+                      i += 1
+                  elif src[i : i + 2] == "--":
+                      while i < n and src[i] != "\n":
+                          out.append(" ")
+                          i += 1
+                  else:
+                      out.append(src[i])
+                      i += 1
+              return "".join(out)
+
+          bad = []
+          for path in lean_files:
+              cleaned = strip_comments(path.read_text(encoding="utf-8"))
+              for lineno, line in enumerate(cleaned.splitlines(), 1):
+                  if re.search(r"\b(sorry|admit)\b", line):
+                      bad.append(f"{path}:{lineno}: {line.strip()}")
+
+          if bad:
+              print("::error::Forbidden sorry/admit found in lean/TyagaVerifier/:")
+              for item in bad:
+                  print(f"  {item}")
+              sys.exit(1)
+
+          print(f"OK: verified zero sorry/admit across {len(lean_files)} Lean files.")
+          PY
+      - name: Verify #print axioms uses standard axioms only
+        if: steps.check_lean.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, re, subprocess, sys
+
+          lean_dir = pathlib.Path("lean")
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          axiom_re = re.compile(r"'([^']+)' depends on axioms: \[([^\]]*)\]", re.MULTILINE)
+          no_axiom_re = re.compile(r"'([^']+)' does not depend on any axioms", re.MULTILINE)
+
+          def validate_output(output: str, source: str) -> int:
+              checked = 0
+              bad = []
+              for raw_line in output.splitlines():
+                  line = raw_line.strip()
+                  if "error:" in line.lower():
+                      bad.append(f"{source}: Lean error: {line}")
+              for m in axiom_re.finditer(output):
+                  checked += 1
+                  thm = m.group(1)
+                  axioms = {a.strip() for a in m.group(2).split(",") if a.strip()}
+                  disallowed = sorted(axioms - allowed)
+                  if disallowed:
+                      bad.append(f"{thm} uses non-standard axioms: {', '.join(disallowed)}")
+              for _ in no_axiom_re.finditer(output):
+                  checked += 1
+              if bad:
+                  for b in bad:
+                      print(f"::error::{b}")
+                  sys.exit(1)
+              return checked
+
+          explicit_files = []
+          for p in sorted(lean_dir.rglob("*.lean")):
+              if ".lake" in p.parts:
+                  continue
+              text = p.read_text(encoding="utf-8")
+              if re.search(r"^\s*#print\s+axioms\b", text, re.MULTILINE):
+                  explicit_files.append(p)
+
+          total_checked = 0
+          if explicit_files:
+              for p in explicit_files:
+                  rel = p.relative_to(lean_dir)
+                  res = subprocess.run(
+                      ["lake", "env", "lean", str(rel)],
+                      cwd=lean_dir,
+                      capture_output=True,
+                      text=True,
+                  )
+                  combined = (res.stdout or "") + "\n" + (res.stderr or "")
+                  print(combined.strip())
+                  if res.returncode != 0:
+                      print(f"::error::lake env lean {rel} failed with exit {res.returncode}")
+                      sys.exit(res.returncode)
+                  total_checked += validate_output(combined, str(rel))
+          else:
+              root = lean_dir / "TyagaVerifier"
+              imports = []
+              theorems = []
+              for p in sorted(root.rglob("*.lean")):
+                  rel_mod = ".".join(p.relative_to(lean_dir).with_suffix("").parts)
+                  imports.append(f"import {rel_mod}")
+                  ns_stack = []
+                  for line in p.read_text(encoding="utf-8").splitlines():
+                      stripped = line.split("--", 1)[0].strip()
+                      m_ns = re.match(r"^namespace\s+([A-Za-z0-9_.]+)", stripped)
+                      if m_ns:
+                          ns_stack.append(("ns", m_ns.group(1)))
+                          continue
+                      m_sec = re.match(r"^section(?:\s+([A-Za-z0-9_.]+))?", stripped)
+                      if m_sec:
+                          ns_stack.append(("sec", m_sec.group(1) or ""))
+                          continue
+                      m_end = re.match(r"^end(?:\s+([A-Za-z0-9_.]+))?$", stripped)
+                      if m_end and ns_stack:
+                          ns_stack.pop()
+                          continue
+                      m_thm = re.match(
+                          r"^(?:@\[[^\]]+\]\s*)*(?:protected\s+)?theorem\s+([A-Za-z0-9_'.]+)",
+                          stripped,
+                      )
+                      if m_thm and not stripped.startswith("private "):
+                          prefix = ".".join(name for kind, name in ns_stack if kind == "ns" and name)
+                          full = f"{prefix}.{m_thm.group(1)}" if prefix else m_thm.group(1)
+                          theorems.append(full)
+              if not theorems:
+                  print("::error::No public theorems found under lean/TyagaVerifier/")
+                  sys.exit(1)
+              snippet = "\n".join(imports + [f"#print axioms {t}" for t in theorems]) + "\n"
+              res = subprocess.run(
+                  ["lake", "env", "lean", "--stdin"],
+                  cwd=lean_dir,
+                  input=snippet,
+                  capture_output=True,
+                  text=True,
+              )
+              combined = (res.stdout or "") + "\n" + (res.stderr or "")
+              print(combined.strip())
+              if res.returncode != 0:
+                  print(f"::error::#print axioms check failed with exit {res.returncode}")
+                  sys.exit(res.returncode)
+              total_checked += validate_output(combined, "stdin")
+
+          if total_checked == 0:
+              print("::error::No #print axioms output was verified")
+              sys.exit(1)
+
+          print(f"OK: verified {total_checked} theorem axiom reports (standard axioms only).")
+          PY
+      - uses: actions/setup-node@v7
+        if: steps.check_lean.outputs.present == 'true'
+        with:
+          node-version: "24"
+      - uses: Swatinem/rust-cache@v2
+        if: steps.check_lean.outputs.present == 'true'
+        with:
+          workspaces: worker
+      - name: Run Lean oracle cross-check
+        if: steps.check_lean.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          ran=0
+          if grep -qE '^\s*(\[\[lean_test\]\]|testDriver\s*=)' lean/lakefile.toml 2>/dev/null; then
+            (cd lean && lake test)
+            ran=1
+          fi
+          for script in \
+            tests/diff/lean-oracle.ts \
+            tests/diff/lean-oracle.mjs \
+            tests/diff/lean_oracle.ts \
+            tests/diff/lean-cross-check.ts \
+            tests/diff/oracle.ts; do
+            if [[ -f "$script" ]]; then
+              if [[ ! -x worker/target/release/tyaga-verifier-worker ]]; then
+                cargo build --manifest-path worker/Cargo.toml --release --locked
+              fi
+              node "$script"
+              ran=1
+            fi
+          done
+          for sh_script in lean/scripts/cross-check.sh lean/scripts/oracle-check.sh; do
+            if [[ -f "$sh_script" ]]; then
+              bash "$sh_script"
+              ran=1
+            fi
+          done
+          if [[ "$ran" -eq 0 ]]; then
+            echo "::notice::No standalone Lean oracle cross-check script found; lake build, zero-sorry, and axiom checks passed."
+          fi
+
+  secrets_scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Cache gitleaks
+        id: gitleaks-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/bin/gitleaks
+          key: gitleaks-${{ runner.os }}-${{ runner.arch }}-v8.30.1
+      - name: Install pinned gitleaks v8.30.1
+        if: steps.gitleaks-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz" \
+            -o "$tmp/gitleaks.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/gitleaks.tar.gz" -C "$HOME/.local/bin" gitleaks
+          chmod +x "$HOME/.local/bin/gitleaks"
+      - name: Run open-source gitleaks CLI
+        run: ~/.local/bin/gitleaks git --no-banner --redact .
+
   image_build:
-    needs: worker_shim_and_diff
+    needs: [worker_shim_and_diff, lean_proofs]
     permissions:
       contents: read
       packages: write
@@ -54,10 +340,20 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
       - name: Build linux/amd64 verifier image
-        run: |
-          docker build --platform linux/amd64 \
-            -t "${{ inputs.image_name }}:${{ github.sha }}" .
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: ${{ inputs.image_name }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
       - name: Smoke test hardened linux/amd64 container
         run: |
           set -euo pipefail
@@ -79,19 +375,42 @@ jobs:
             sleep 0.5
           done
           test "$healthy" -eq 1
-          grep -q '"engine":"rust-v1"' /tmp/hz.json
+          grep -Eq '"engine":"rust-v[0-9]+"' /tmp/hz.json
           grep -Eq '"binarySha256":"[0-9a-f]{64}"' /tmp/hz.json
+          grep -q '"protocols"' /tmp/hz.json
+          grep -Eq '"workerSpawns":[0-9]+' /tmp/hz.json
+
+          # Smoke-test POST /v1/verify
           curl -fsS -D /tmp/vh.txt -X POST http://127.0.0.1:18788/v1/verify \
             -H 'Content-Type: application/json' \
             -d '{"benchAngleDeg":0,"shoulderPlaneDeg":45,"torsoAngleDeg":45,"rawSfrBase10":65,"rawSfrLong10":50,"axialLoadPm":150,"muscleScorePm":500}' \
             >/tmp/vr.json
-          grep -q '"engine":"rust-v1"' /tmp/vr.json
-          grep -iq '^x-verifier-engine: rust-v1' /tmp/vh.txt
+          grep -Eq '"engine":"rust-v[0-9]+"' /tmp/vr.json
+          grep -q '"wireProtocolVersion":"v1"' /tmp/vr.json
+          grep -Eiq '^x-verifier-engine: rust-v[0-9]+' /tmp/vh.txt
           grep -Eiq '^x-verifier-binary-sha256: [0-9a-f]{64}' /tmp/vh.txt
-      - name: Login & push to GHCR
+
+          # Smoke-test POST /v2/verify (full 15-invariant wire-v2 payload)
+          curl -fsS -D /tmp/vh2.txt -X POST http://127.0.0.1:18788/v2/verify \
+            -H 'Content-Type: application/json' \
+            -d '{"benchAngleDeg":0,"shoulderPlaneDeg":45,"torsoAngleDeg":45,"shoulderFlexionDeg":0,"hipFlexionDeg":0,"kneeFlexionDeg":0,"supportTypeCode":2,"implementCode":0,"romCode":0,"axialLoadPm":150,"stretchScore":2,"rawSfrBase10":65,"rawSfrLong10":50,"hasRectusFemorisRegion":false,"hasGastrocRegion":false,"hasSoleusRegion":false,"tricepsLongHeadRegionPm":0,"actionsPm":[800,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"muscles":[{"id":"pectoralis-sternal","roleCode":0,"weightPm":1000,"scorePm":900}]}' \
+            >/tmp/vr2.json
+          grep -Eq '"engine":"rust-v[0-9]+"' /tmp/vr2.json
+          grep -q '"wireProtocolVersion":"v2"' /tmp/vr2.json
+          grep -q '"passed":true' /tmp/vr2.json
+          grep -q '"status":"valid"' /tmp/vr2.json
+          grep -Eiq '^x-verifier-engine: rust-v[0-9]+' /tmp/vh2.txt
+          grep -Eiq '^x-verifier-binary-sha256: [0-9a-f]{64}' /tmp/vh2.txt
+
+          # Run full differential suite against the hardened container
+          SHIM_URL=http://127.0.0.1:18788 node tests/diff/run.ts
+      - name: Login to GHCR
         if: inputs.push_image
-        env:
-          GHCR_TOKEN: ${{ github.token }}
-        run: |
-          echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push "${{ inputs.image_name }}:${{ github.sha }}"
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Push linux/amd64 verifier image to GHCR
+        if: inputs.push_image
+        run: docker push "${{ inputs.image_name }}:${{ github.sha }}"

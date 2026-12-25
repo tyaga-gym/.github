@@ -13,8 +13,61 @@ permissions:
   contents: read
 
 jobs:
+  prepare:
+    name: Prepare E2E builds & caches
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: tyaga-app
+      - uses: actions/checkout@v7
+        with:
+          repository: tyaga-gym/tyaga-core
+          path: tyaga-core
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v7
+        with:
+          repository: tyaga-gym/tyaga-api
+          path: tyaga-api
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: "**/package-lock.json"
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('tyaga-app/package-lock.json') }}
+      - name: Install sibling core deps
+        working-directory: tyaga-core
+        run: npm ci
+      - name: Install and build sibling api
+        working-directory: tyaga-api
+        run: npm ci && npm run build
+      - name: Install and build app
+        working-directory: tyaga-app
+        run: npm ci && npm run build
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: tyaga-app
+        run: npx playwright install chromium
+      - name: Upload prebuilt dist artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-prebuilt-dist
+          path: |
+            tyaga-api/dist/
+            tyaga-app/dist/
+          if-no-files-found: error
+          retention-days: 1
+
   e2e:
     name: E2E shard ${{ matrix.shard }}/${{ inputs.shards }}
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -39,25 +92,34 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: tyaga-app/package-lock.json
+          cache-dependency-path: "**/package-lock.json"
       - name: Cache Playwright Chromium
-        uses: actions/cache@v4
+        id: playwright-cache
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('tyaga-app/package-lock.json') }}
+      - name: Download prebuilt dist artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: e2e-prebuilt-dist
+          path: .
       - name: Install sibling core deps
         working-directory: tyaga-core
         run: npm ci
-      - name: Install and build sibling api deps
+      - name: Install sibling api deps
         working-directory: tyaga-api
-        run: npm ci && npm run build
-      - name: Install, build, and run E2E shard
+        run: npm ci
+      - name: Install app deps
         working-directory: tyaga-app
-        run: |
-          npm ci
-          npm run build
-          npx playwright install chromium
-          npm run test:e2e -- --shard=${{ matrix.shard }}/${{ inputs.shards }}
+        run: npm ci
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: tyaga-app
+        run: npx playwright install chromium
+      - name: Run E2E shard
+        working-directory: tyaga-app
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ inputs.shards }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -69,6 +131,7 @@ jobs:
 
   visual:
     name: E2E visual
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -89,25 +152,34 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: tyaga-app/package-lock.json
+          cache-dependency-path: "**/package-lock.json"
       - name: Cache Playwright Chromium
-        uses: actions/cache@v4
+        id: playwright-cache
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('tyaga-app/package-lock.json') }}
+      - name: Download prebuilt dist artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: e2e-prebuilt-dist
+          path: .
       - name: Install sibling core deps
         working-directory: tyaga-core
         run: npm ci
-      - name: Install and build sibling api deps
+      - name: Install sibling api deps
         working-directory: tyaga-api
-        run: npm ci && npm run build
-      - name: Install, build, and run visual E2E
+        run: npm ci
+      - name: Install app deps
         working-directory: tyaga-app
-        run: |
-          npm ci
-          npm run build
-          npx playwright install chromium
-          npm run test:e2e:visual
+        run: npm ci
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: tyaga-app
+        run: npx playwright install chromium
+      - name: Run visual E2E
+        working-directory: tyaga-app
+        run: npm run test:e2e:visual
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
