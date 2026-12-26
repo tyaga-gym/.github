@@ -6,13 +6,16 @@
 - [ ] `tyaga-api` (`@tyaga-app/api-core`, CF Workers, D1, Durable Objects, `openapi.yaml`)
 - [ ] `tyaga-app` (`@tyaga-app/app`, React PWA, Android Capacitor 8, Playwright E2E)
 - [ ] `tyaga-verified-core` (Lean 4, Rust worker `wire-v1`/`wire-v2`, Go shim, diff-оракулы)
-- [ ] `tyaga-dev` / `.github` (оркестрация, Docker, CI/CD workflows, документация)
+- [ ] `tyaga-dev` / `.github` (оркестрация, Docker, CI/CD workflows, профиль организации)
+- [ ] `agents` / `docs` (инструкции `AGENTS.md`, Deep Research промпты/отчёты, `docs/INDEX.md`)
 
 ## Контракт и совместимость
 - [ ] Меняется ли публичный контракт (`@tyaga-app/core`, `@tyaga-app/api-core`, `openapi.yaml`, `wire-v1` / `wire-v2`, схема БД)?
 - [ ] Сохранена ли схема локальных sibling-зависимостей (`file:../tyaga-core`, `file:../tyaga-api`)?
 - [ ] Если есть изменения схемы БД — добавлена новая SQL-миграция в `drizzle/` без runtime DDL и проверен `npm run check:migrations`?
 - [ ] Если затронут `tyaga-verified-core`: TypeScript `BiomechanicalVerifier` остаётся авторитетным в runtime (`VERIFIER_MODE=off|shadow`), в Lean 4 отсутствуют `sorry`/`admit` и используются только стандартные аксиомы?
+- [ ] Если есть кардинальные изменения архитектуры, состава репозиториев, CI/CD или инвариантов — обновлён ли [`tyaga-gym/.github`](https://github.com/tyaga-gym/.github)?
+- [ ] Если изменение опирается на Deep Research — сохранены ли промпт, отчёт и запись в [`docs/INDEX.md`](https://github.com/tyaga-gym/docs/blob/main/INDEX.md)?
 
 ## Проверки (отметьте выполненные для данного PR)
 - [ ] **TypeScript / Node** (`tyaga-core`, `tyaga-api`, `tyaga-app`):

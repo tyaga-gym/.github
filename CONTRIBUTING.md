@@ -11,6 +11,8 @@
 | `tyaga-app` | React 19 UI, PWA, Capacitor 8 Android, `sql.js`, Playwright E2E | Прямые обращения к `tyaga-verified-core` или обход `@tyaga-app/core` |
 | `tyaga-verified-core` | Lean 4 доказательства, Rust CLI worker (`wire-v1`/`v2`), Go HTTP-shim, diff-оракулы | Внешние crate/Go-зависимости в worker/shim, `sorry`/`admit` в Lean |
 | `tyaga-dev` | `docker-compose.yml`, `Makefile`, `repos.lock.json`, bootstrap/smoke-скрипты | Продуктовый код приложения |
+| `agents` | Единые инструкции для ИИ-агентов (`AGENTS.md`): границы, инварианты, протоколы | Продуктовый код или дублирование `package.json` |
+| `docs` | Архив Deep Research (`INDEX.md`, промпты, отчёты), спецификации домена и эксперименты | Исполняемый код приложения |
 | `.github` | Профиль организации, reusable CI/CD workflows, шаблоны и политики | Код конкретного пакета |
 
 ## 2. Локальный запуск всей экосистемы
@@ -32,6 +34,8 @@ make test       # полный прогон проверок во всех ре�
 - **Строгость Lean 4:** любые изменения в `lean/TyagaVerifier/` не должны содержать `sorry`/`admit`, должны компилироваться без предупреждений и использовать только стандартные аксиомы (`propext`, `Classical.choice`, `Quot.sound`).
 - **Лицензирование (`MITNC-1.0`) и внешние данные:** собственный код и документация организации распространяются под лицензией **MIT + NO CLAUDE License (`MITNC-1.0`, `LicenseRef-MITNC-1.0`)** — см. [`LICENSE`](LICENSE). Не удаляйте поля атрибуции, URL источников и CC BY-SA / CC0 лицензии из `tyaga-core/data/`, а также `THIRD_PARTY_NOTICES.md`.
 - **Нулевая терпимость к предупреждениям:** `eslint . --max-warnings=0`, `tsc --noEmit`, `cargo clippy -- -D warnings`, `go vet ./...`, `go test -race ./...`, `actionlint`.
+- **Документирование исследований и работа агентов:** все Deep Research промпты и дословные отчёты сохраняются в [`tyaga-gym/docs`](https://github.com/tyaga-gym/docs) и регистрируются в [`docs/INDEX.md`](https://github.com/tyaga-gym/docs/blob/main/INDEX.md). Единые указания для ИИ-агентов поддерживаются в [`tyaga-gym/agents`](https://github.com/tyaga-gym/agents/blob/main/AGENTS.md).
+- **Актуальность `.github`:** при кардинальных изменениях архитектуры, состава репозиториев, инвариантов верификации или CI/CD необходимо синхронно обновить, проверить и запушить [`tyaga-gym/.github`](https://github.com/tyaga-gym/.github).
 
 ## 4. Перед открытием Pull Request
 

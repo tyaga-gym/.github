@@ -25,7 +25,7 @@
 
 1. **Витрину организации** ([`profile/README.md`](profile/README.md) и адаптивные SVG-ассеты [`assets/`](assets/)), автоматически отображаемую на главной странице [`github.com/tyaga-gym`](https://github.com/tyaga-gym).
 2. **Единые community health и governance файлы**, наследуемые всеми репозиториями организации при отсутствии локального переопределения.
-3. **Reusable GitHub Actions workflows** ([`.github/workflows/`](.github/workflows/)), обслуживающие весь полирепо-контур (`tyaga-core`, `tyaga-api`, `tyaga-app`, `tyaga-verified-core`, `tyaga-dev`).
+3. **Reusable GitHub Actions workflows** ([`.github/workflows/`](.github/workflows/)), обслуживающие весь полирепо-контур (`tyaga-core`, `tyaga-api`, `tyaga-app`, `tyaga-verified-core`, `tyaga-dev`, а также governance для `agents` и `docs`).
 
 ---
 
@@ -43,7 +43,7 @@
 | [`CODEOWNERS`](CODEOWNERS) | Обязательные ревьюеры по умолчанию (`* @princeofscale`) | Вся организация |
 | [`PULL_REQUEST_TEMPLATE.md`](PULL_REQUEST_TEMPLATE.md) | Чек-лист контрактов, БД-миграций и проверок для PR | Вся организация |
 | [`ISSUE_TEMPLATE/`](ISSUE_TEMPLATE/) | Формы `bug.yml`, `feature.yml`, `rfc.yml` и навигатор `config.yml` | Вся организация |
-| [`.github/workflows/`](.github/workflows/) | Внутренняя валидация `.github` + 6 переиспользуемых workflow | Все 6 репозиториев |
+| [`.github/workflows/`](.github/workflows/) | Внутренняя валидация `.github` + 6 переиспользуемых workflow | Все репозитории экосистемы (`8` репо) |
 | [`.github/dependabot.yml`](.github/dependabot.yml) | Еженедельные групповые обновления GitHub Actions | Этот репозиторий |
 
 ---
